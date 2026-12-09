@@ -9,6 +9,7 @@ import { ManageTendersController } from './manage-tenders.controller.js';
 import { ManagedTendersService } from './managed-tenders.service.js';
 import { PublicTendersController } from './public-tenders.controller.js';
 import { PublicTendersService } from './public-tenders.service.js';
+import { TenderDeletionService } from './tender-deletion.service.js';
 import { TenderDocumentsService } from './tender-documents.service.js';
 
 // Tenders module (ENGINEERING_STANDARDS.md §1.1, slice S1).
@@ -19,6 +20,7 @@ import { TenderDocumentsService } from './tender-documents.service.js';
     EmployeeTendersService,
     ManagedTendersService,
     TenderDocumentsService,
+    TenderDeletionService,
     BidFormService,
     PublicTendersService,
   ],

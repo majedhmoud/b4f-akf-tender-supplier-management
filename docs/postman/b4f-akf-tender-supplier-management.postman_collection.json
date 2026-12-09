@@ -678,6 +678,54 @@
       "name": "Employee Tenders",
       "item": [
         {
+          "name": "Q6 Delete my draft tender",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/employee/tenders/{{deleteTenderId}}?revision={{deleteTenderRevision}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "employee",
+                "tenders",
+                "{{deleteTenderId}}"
+              ],
+              "query": [
+                {
+                  "key": "revision",
+                  "value": "{{deleteTenderRevision}}"
+                }
+              ]
+            },
+            "description": "Requesting employee, draft only. Set the local deleteTenderId and deleteTenderRevision variables from a disposable tender. The request permanently removes the tender."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
           "name": "Q1 Create draft",
           "request": {
             "method": "POST",
@@ -1133,6 +1181,54 @@
     {
       "name": "Tender Management",
       "item": [
+        {
+          "name": "M12 Delete an unpublished tender",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/manage/tenders/{{deleteTenderId}}?revision={{deleteTenderRevision}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "manage",
+                "tenders",
+                "{{deleteTenderId}}"
+              ],
+              "query": [
+                {
+                  "key": "revision",
+                  "value": "{{deleteTenderRevision}}"
+                }
+              ]
+            },
+            "description": "Procurement officer or admin, draft or accepted only. Set the local deleteTenderId and deleteTenderRevision variables from a disposable tender. The request permanently removes the tender."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
         {
           "name": "M1 Managed tenders",
           "request": {

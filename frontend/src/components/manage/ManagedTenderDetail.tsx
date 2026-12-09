@@ -17,6 +17,7 @@ import {
 import { ApiError } from '@/lib/api/mutator';
 import { privateKey } from '@/lib/api/query-keys';
 import { directionOf } from '@/lib/format';
+import { DeleteTenderAction } from '@/components/tenders/DeleteTenderAction';
 import { TenderDeadlines } from '@/components/tenders/TenderDeadlines';
 import { useSession } from '@/lib/useSession';
 import { ManagedDocument, ManagedDocuments } from './ManagedDocuments';
@@ -29,10 +30,12 @@ import { BackLink } from '@/components/ui/back-link';
 
 function TenderPanels({
   tender,
+  officer,
   done,
   reload,
 }: {
   tender: ManagedTender;
+  officer: boolean;
   done: () => Promise<void>;
   reload: () => Promise<void>;
 }) {
@@ -52,7 +55,17 @@ function TenderPanels({
     !tender.copiedIntoTenderId;
   const title =
     tender.translations.find((row) => row.language === locale) ?? tender.translations[0];
-  const panels = ['overview', ...(canAccept || canEdit ? ['edit'] : []), 'documents'];
+  const panels = officer
+    ? ['overview', ...(canAccept || canEdit ? ['edit'] : []), 'documents']
+    : ['overview'];
+  const deleteAction = tender.allowedActions.includes('delete') && (
+    <DeleteTenderAction
+      tenderId={tender.id}
+      revision={tender.revision}
+      area="manage"
+      reload={reload}
+    />
+  );
   return (
     <article className="space-y-5">
       <BackLink href="/manage/tenders">{t('Manage.back')}</BackLink>
@@ -70,6 +83,7 @@ function TenderPanels({
           </p>
         </div>
         <Badge variant="secondary">{t(`Statuses.${tender.status}`)}</Badge>
+        {!canPublish && deleteAction}
       </header>
       <ManagementFeedback error={action.error} reload={reload} />
       {canCopy && (
@@ -169,20 +183,26 @@ function TenderPanels({
                   </p>
                 </section>
               ))}
-              <section className="border-t pt-5">
-                <h3 className="font-bold">{t('Tender.documents')}</h3>
-                {tender.documents.length ? (
-                  <ul className="mt-3">
-                    {tender.documents
-                      .flatMap((document) => [document, ...document.translations])
-                      .map((document) => (
-                        <ManagedDocument key={document.id} tenderId={tender.id} document={document} />
-                      ))}
-                  </ul>
-                ) : (
-                  <p className="mt-3 text-sm text-muted-foreground">{t('Tender.noDocuments')}</p>
-                )}
-              </section>
+              {officer && (
+                <section className="border-t pt-5">
+                  <h3 className="font-bold">{t('Tender.documents')}</h3>
+                  {tender.documents.length ? (
+                    <ul className="mt-3">
+                      {tender.documents
+                        .flatMap((document) => [document, ...document.translations])
+                        .map((document) => (
+                          <ManagedDocument
+                            key={document.id}
+                            tenderId={tender.id}
+                            document={document}
+                          />
+                        ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-3 text-sm text-muted-foreground">{t('Tender.noDocuments')}</p>
+                  )}
+                </section>
+              )}
               {tender.deadlines && <TenderDeadlines deadlines={tender.deadlines} />}
               {tender.cancellationReason && (
                 <p className="text-sm">{t(`Manage.reason_${tender.cancellationReason}`)}</p>
@@ -216,10 +236,16 @@ function TenderPanels({
           )}
         </div>
       </div>
-      <TenderCommittees tenderId={tender.id} status={tender.status} />
-      <TenderAward tenderId={tender.id} status={tender.status} />
-      <TenderEmails tenderId={tender.id} status={tender.status} />
-      {canPublish && <PublishTenderForm tender={tender} done={done} reload={reload} />}
+      {officer && (
+        <>
+          <TenderCommittees tenderId={tender.id} status={tender.status} />
+          <TenderAward tenderId={tender.id} status={tender.status} />
+          <TenderEmails tenderId={tender.id} status={tender.status} />
+        </>
+      )}
+      {canPublish && (
+        <PublishTenderForm tender={tender} done={done} reload={reload} deleteAction={deleteAction} />
+      )}
     </article>
   );
 }
@@ -270,6 +296,7 @@ export function ManagedTenderDetail({ tenderId }: { tenderId: string }) {
       <TenderPanels
         key={`${tenderId}-${version}`}
         tender={query.data}
+        officer={session?.user.roles.includes('procurement_officer') ?? false}
         done={done}
         reload={reload}
       />

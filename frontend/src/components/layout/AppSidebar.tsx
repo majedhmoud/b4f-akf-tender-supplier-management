@@ -20,7 +20,7 @@ export function AppSidebar() {
     ...(roles.includes('employee')
       ? [{ href: '/employee/tenders', label: t('Nav.myTenders') }]
       : []),
-    ...(roles.includes('procurement_officer')
+    ...(roles.includes('procurement_officer') || roles.includes('admin')
       ? [{ href: '/manage/tenders', label: t('Manage.title') }]
       : []),
     ...(roles.includes('legal_committee')

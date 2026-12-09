@@ -65,7 +65,11 @@ describe('AppShell', () => {
       ['admin', 'Raised sign-up requests'],
     ];
     for (const [owner, name] of queueLinks) {
-      if (owner !== role) expect(sidebar.queryByRole('link', { name })).not.toBeInTheDocument();
+      if (owner === 'procurement_officer' && role === 'admin') {
+        expect(sidebar.getByRole('link', { name })).toHaveAttribute('href', '/manage/tenders');
+      } else if (owner !== role) {
+        expect(sidebar.queryByRole('link', { name })).not.toBeInTheDocument();
+      }
     }
     if (role === 'legal_committee')
       expect(sidebar.queryByRole('link', { name: 'Tenders' })).not.toBeInTheDocument();

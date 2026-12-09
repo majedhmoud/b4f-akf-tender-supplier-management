@@ -3,6 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import { useParams } from 'next/navigation';
+import { DeleteTenderAction } from '@/components/tenders/DeleteTenderAction';
 import { TenderDeadlines } from '@/components/tenders/TenderDeadlines';
 import { useState } from 'react';
 import { EmptyState, ErrorState } from '@/components/layout/States';
@@ -171,6 +172,14 @@ export function EmployeeTenderDetail({
           <Link href={`/employee/tenders/${data.id}/edit`} className={buttonVariants()}>
             {t('Employee.edit')}
           </Link>
+        )}
+        {data.status === 'draft' && data.allowedActions.includes('delete') && (
+          <DeleteTenderAction
+            tenderId={data.id}
+            revision={data.revision}
+            area="employee"
+            reload={() => tender.refetch()}
+          />
         )}
       </header>
       {edit && !editable && (

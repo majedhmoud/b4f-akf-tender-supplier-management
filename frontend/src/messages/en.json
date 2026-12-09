@@ -396,6 +396,13 @@
     "alreadyAccepted": "This request has already been accepted.",
     "adminAcceptFailed": "The request could not be accepted. Try again."
   },
+  "DeleteTender": {
+    "button": "Delete tender",
+    "confirm": "Confirm deletion",
+    "warning": "Permanently delete this tender and its attached files?",
+    "deleting": "Deleting…",
+    "cancel": "Cancel"
+  },
   "Profile": {
     "title": "My profile",
     "subtitle": "Your account information. Use the language switch to update your preferred language.",

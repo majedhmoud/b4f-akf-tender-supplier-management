@@ -23,6 +23,8 @@ Each cell is about one role. A person may hold several roles, but the tender's r
 | Create an AKF employee account and queue its setup link | ✗ | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ |
 | Create a draft tender | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | Edit their own draft tender, while it is a draft | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| Delete a draft tender they requested | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| Delete an unpublished tender in draft or accepted status | ✗ | ✗ | ✗ | ✓ | ✓ | ✗ | ✗ | ✗ |
 | Accept a draft tender | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ |
 | Set score weights and minimum technical score | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ |
 | Upload Terms of Reference and set the supplier bid form | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ |

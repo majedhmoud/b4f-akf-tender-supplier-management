@@ -6,13 +6,19 @@ import { ManagedTenderDetail } from './ManagedTenderDetail';
 import { ManagementTestProvider, tender } from './managementTestUtils';
 
 // Actions follow both lifecycle and allowedActions; no bid content is fetched.
-const mocks = vi.hoisted(() => ({ copy: vi.fn(), push: vi.fn(), refetch: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  copy: vi.fn(),
+  remove: vi.fn(),
+  push: vi.fn(),
+  replace: vi.fn(),
+  refetch: vi.fn(),
+}));
 vi.mock('next/navigation', () => ({ useParams: () => ({ tenderId: 't-1' }) }));
 vi.mock('@/lib/useSession', () => ({
-  useSession: () => ({ session: { user: { id: 'officer' } } }),
+  useSession: () => ({ session: { user: { id: 'officer', roles: ['procurement_officer'] } } }),
 }));
 vi.mock('@/i18n/navigation', () => ({
-  useRouter: () => ({ push: mocks.push }),
+  useRouter: () => ({ push: mocks.push, replace: mocks.replace }),
   Link: ({ children, href }: { children: React.ReactNode; href: string }) => (
     <a href={href}>{children}</a>
   ),
@@ -20,6 +26,7 @@ vi.mock('@/i18n/navigation', () => ({
 vi.mock('@/lib/api/generated/tender-management/tender-management', () => ({
   useManageTendersFindOne: vi.fn(),
   useManageTendersCopy: () => ({ mutateAsync: mocks.copy }),
+  useManageTendersRemoveTender: () => ({ mutateAsync: mocks.remove }),
 }));
 vi.mock('./ManagedTenderForm', () => ({
   ManagedTenderForm: () => <p>Editing panel</p>,
@@ -59,6 +66,19 @@ describe('Officer tender details', () => {
         enabled: true,
         retry: false,
       },
+    });
+  });
+  it('confirms deletion before sending the current revision and returning to the list', async () => {
+    response({ ...tender, status: 'draft', allowedActions: ['delete'] });
+    mocks.remove.mockResolvedValueOnce(undefined);
+    mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete tender' }));
+    expect(mocks.remove).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm deletion' }));
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith('/manage/tenders'));
+    expect(mocks.remove).toHaveBeenCalledWith({
+      tenderId: tender.id,
+      params: { revision: tender.revision },
     });
   });
   it('hides preparation writes after publication', () => {

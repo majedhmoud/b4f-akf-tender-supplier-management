@@ -21,8 +21,11 @@ export function ManagedTenderList() {
   const search = useSearchParams();
   const router = useRouter();
   const { session } = useSession();
+  const roles = session?.user.roles ?? [];
+  const adminOnly = roles.includes('admin') && !roles.includes('procurement_officer');
+  const statuses = adminOnly ? ['draft', 'accepted'] as const : Object.values(TenderStatus);
   const rawStatus = search.get('status');
-  const status = Object.values(TenderStatus).find((value) => value === rawStatus);
+  const status = statuses.find((value) => value === rawStatus);
   const rawPage = Number(search.get('page'));
   const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
   const query = useManageTendersList(
@@ -61,7 +64,7 @@ export function ManagedTenderList() {
             onChange={(event) => navigate(1, event.target.value)}
           >
             <option value="">{t('Manage.allStatuses')}</option>
-            {Object.values(TenderStatus).map((value) => (
+            {statuses.map((value) => (
               <option key={value} value={value}>
                 {t(`Statuses.${value}`)}
               </option>

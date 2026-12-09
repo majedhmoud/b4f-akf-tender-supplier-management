@@ -222,7 +222,12 @@ export function ManagedTenderForm({ tender, done, reload }: Props) {
   );
 }
 
-export function PublishTenderForm({ tender, done, reload }: Props) {
+export function PublishTenderForm({
+  tender,
+  done,
+  reload,
+  deleteAction,
+}: Props & { deleteAction?: React.ReactNode }) {
   const t = useTranslations('Manage');
   const [base] = useState(tender);
   const [deadlines, setDeadlines] = useState({ application: '', technical: '', financial: '' });
@@ -299,6 +304,7 @@ export function PublishTenderForm({ tender, done, reload }: Props) {
         <Link href="/manage/tenders" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
           {t('cancel')}
         </Link>
+        {deleteAction}
         <Button
           type="submit"
           size="lg"

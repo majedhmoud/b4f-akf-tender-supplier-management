@@ -425,7 +425,7 @@ Business actions such as accepting, publishing, raising committees, and awarding
 Auditability is a core business requirement. Record only the actions defined in [WORKFLOWS.md](../01_PROBLEM/WORKFLOWS.md) and the capability matrix:
 
 - Draft tender created and accepted.
-- Tender published, closed, moved to `under_evaluation`, and awarded.
+- Tender deleted, published, closed, moved to `under_evaluation`, and awarded.
 - Legal information submitted for sign-up, sign-up accepted, and supplier information raised to the `admin`.
 - Sign-up request accepted by the `admin`, supplier account created, account setup link sent, and password set.
 - Supplier suspended and reactivated.

@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 export type AuditAction =
   | 'draft_tender.created'
   | 'draft_tender.accepted'
+  | 'tender.deleted'
   | 'tender.published'
   | 'tender.closed'
   | 'tender.under_evaluation'

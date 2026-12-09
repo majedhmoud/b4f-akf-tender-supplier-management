@@ -37,7 +37,7 @@ export class EmployeeTender {
   @ApiProperty({ type: [TenderDocumentView] }) documents: TenderDocumentView[];
   @ApiProperty({ enum: CancellationReason, enumName: 'CancellationReason', nullable: true })
   cancellationReason: CancellationReason | null;
-  @ApiProperty({ example: ['edit'], isArray: true, type: String }) allowedActions: string[];
+  @ApiProperty({ example: ['edit', 'delete'], isArray: true, type: String }) allowedActions: string[];
 }
 
 export class TenderContentSummary {
