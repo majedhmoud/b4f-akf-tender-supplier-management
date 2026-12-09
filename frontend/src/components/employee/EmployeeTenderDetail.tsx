@@ -3,6 +3,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import { useParams } from 'next/navigation';
+import { DeleteTenderAction } from '@/components/tenders/DeleteTenderAction';
+import { TenderDeadlines } from '@/components/tenders/TenderDeadlines';
 import { useState } from 'react';
 import { EmptyState, ErrorState } from '@/components/layout/States';
 import { Badge } from '@/components/ui/badge';
@@ -171,6 +173,14 @@ export function EmployeeTenderDetail({
             {t('Employee.edit')}
           </Link>
         )}
+        {data.status === 'draft' && data.allowedActions.includes('delete') && (
+          <DeleteTenderAction
+            tenderId={data.id}
+            revision={data.revision}
+            area="employee"
+            reload={() => tender.refetch()}
+          />
+        )}
       </header>
       {edit && !editable && (
         <p role="status" className="rounded-md border bg-advisory p-4 text-sm">
@@ -186,7 +196,6 @@ export function EmployeeTenderDetail({
         <TabsList aria-label={t('Employee.sections')}>
           <TabsTrigger value="basics">{t('Employee.basics')}</TabsTrigger>
           <TabsTrigger value="translations">{t('Employee.translations')}</TabsTrigger>
-          <TabsTrigger value="documents">{t('Tender.documents')}</TabsTrigger>
         </TabsList>
         <TabsContent value="basics">
           <h2 className="mb-4 font-bold">{t('Employee.basics')}</h2>
@@ -221,20 +230,21 @@ export function EmployeeTenderDetail({
               </section>
             ))}
           </div>
-        </TabsContent>
-        <TabsContent value="documents">
-          <h2 className="font-bold">{t('Tender.documents')}</h2>
-          {documents.length ? (
-            <ul className="mt-3 divide-y">
-              {documents.map((document) => (
-                <EmployeeDocument key={document.id} tenderId={data.id} document={document} />
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-3 text-sm text-muted-foreground">{t('Tender.noDocuments')}</p>
-          )}
+          <section className="mt-6 border-t pt-5">
+            <h2 className="font-bold">{t('Tender.documents')}</h2>
+            {documents.length ? (
+              <ul className="mt-3 divide-y">
+                {documents.map((document) => (
+                  <EmployeeDocument key={document.id} tenderId={data.id} document={document} />
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-sm text-muted-foreground">{t('Tender.noDocuments')}</p>
+            )}
+          </section>
         </TabsContent>
       </Tabs>
+      {data.deadlines && <TenderDeadlines deadlines={data.deadlines} />}
     </article>
   );
 }

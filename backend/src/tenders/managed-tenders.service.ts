@@ -1,5 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { AccessService } from '../auth/access.service.js';
+import { AccessService, notFound } from '../auth/access.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { ApiException } from '../common/errors/api-exception.js';
 import { validateBody } from '../common/errors/validate-body.js';
@@ -40,9 +40,9 @@ function weightsError(): ApiException {
 function allowedActions(status: TenderStatus, copiedIntoTenderId: string | null): string[] {
   switch (status) {
     case 'draft':
-      return ['accept'];
+      return ['accept', 'delete'];
     case 'accepted':
-      return ['edit', 'upload_terms_of_reference', 'publish', 'raise_committee'];
+      return ['edit', 'upload_terms_of_reference', 'publish', 'raise_committee', 'delete'];
     case 'published':
     case 'closed':
       return ['raise_committee'];
@@ -63,8 +63,15 @@ export class ManagedTendersService {
     private readonly storage: FileStorage,
   ) {}
 
-  async list(query: ManagedTenderQueryDto, language: Language): Promise<ManagedTenderPage> {
-    const where: Prisma.TenderWhereInput = query.status ? { status: query.status } : {};
+  async list(
+    query: ManagedTenderQueryDto,
+    language: Language,
+    officer: boolean,
+  ): Promise<ManagedTenderPage> {
+    const where: Prisma.TenderWhereInput = {
+      ...(query.status ? { status: query.status } : {}),
+      ...(!officer && { AND: { status: { in: ['draft', 'accepted'] } } }),
+    };
     const [total, tenders] = await this.prisma.$transaction([
       this.prisma.tender.count({ where }),
       this.prisma.tender.findMany({
@@ -107,10 +114,9 @@ export class ManagedTendersService {
     };
   }
 
-  async findOne(tenderId: string): Promise<ManagedTender> {
-    await this.access.managedTender(tenderId);
-    const tender = await this.prisma.tender.findUniqueOrThrow({
-      where: { id: tenderId },
+  async findOne(tenderId: string, officer: boolean): Promise<ManagedTender> {
+    const tender = await this.prisma.tender.findFirst({
+      where: { id: tenderId, ...(!officer && { status: { in: ['draft', 'accepted'] } }) },
       select: {
         id: true,
         status: true,
@@ -132,6 +138,7 @@ export class ManagedTendersService {
         documents: tenderDocumentsInclude,
       },
     });
+    if (!tender) throw notFound();
     const copiedIntoTenderId = tender.copiedInto?.id ?? null;
 
     return {
@@ -151,7 +158,7 @@ export class ManagedTendersService {
       copiedFromTenderId: tender.copiedFromTenderId,
       copiedIntoTenderId,
       cancellationReason: tender.cancellationReason,
-      allowedActions: allowedActions(tender.status, copiedIntoTenderId),
+      allowedActions: officer ? allowedActions(tender.status, copiedIntoTenderId) : ['delete'],
     };
   }
 

@@ -141,7 +141,7 @@ export class UploadTenderDocumentDto {
   translationOf?: string;
 }
 
-export class RemoveDocumentQueryDto {
+export class TenderRevisionQueryDto {
   @ApiProperty({ example: 5 })
   @Type(() => Number)
   @IsInt()

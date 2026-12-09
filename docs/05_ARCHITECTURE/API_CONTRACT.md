@@ -184,9 +184,10 @@ Each group below is one Swagger tag, and the README and Postman folder use the s
 | Q3 | Tender detail (`EmployeeTender`) | `employee`, their own only | `GET /employee/tenders/:tenderId` |
 | Q4 | Edit draft | `employee`, own, while `draft` | `PATCH /employee/tenders/:tenderId` |
 | Q5 | Document download | `employee`, own | `GET /employee/tenders/:tenderId/documents/:docId/download` |
+| Q6 | Delete a draft | `employee`, own draft | `DELETE /employee/tenders/:tenderId?revision=…` |
 | **Tender Management** | | | |
-| M1 | Tender list | `procurement_officer` | `GET /manage/tenders?status=` |
-| M2 | Tender detail (`ManagedTender`) | `procurement_officer` | `GET /manage/tenders/:tenderId` |
+| M1 | Tender list | `procurement_officer`, or `admin` for drafts and accepted tenders | `GET /manage/tenders?status=` |
+| M2 | Tender detail (`ManagedTender`) | `procurement_officer`, or `admin` for drafts and accepted tenders | `GET /manage/tenders/:tenderId` |
 | M3 | Accept a draft and set scoring | `procurement_officer`, while `draft` | `POST /manage/tenders/:tenderId/accept` |
 | M4 | Edit details and scoring | `procurement_officer`, while `accepted` | `PATCH /manage/tenders/:tenderId` |
 | M5 | Upload Terms of Reference | `procurement_officer`, while `accepted` | `POST /manage/tenders/:tenderId/documents` |
@@ -196,6 +197,7 @@ Each group below is one Swagger tag, and the README and Postman folder use the s
 | M9 | Copy a cancelled tender | `procurement_officer`, while `cancelled` and not yet copied | `POST /manage/tenders/:tenderId/copy` |
 | M10 | Read supplier form editor | `procurement_officer`, from acceptance | `GET /manage/tenders/:tenderId/bid-form` |
 | M11 | Save supplier form template | `procurement_officer`, while `accepted` | `PUT /manage/tenders/:tenderId/bid-form` |
+| M12 | Delete a tender | `procurement_officer` or `admin`, draft or accepted | `DELETE /manage/tenders/:tenderId?revision=…` |
 | **Sign-up** | | | |
 | U1 | Submit a sign-up application | `guest` | `POST /supplier-applications` |
 | U2 | Review queue | Standing `legal_committee` role | `GET /signup-reviews?status=pending` |
@@ -272,7 +274,7 @@ All examples use one data set. Tender `t-1001` has deadlines on 2026-12-10, 12-1
 `POST /auth/sign-in` with `{ "email": "rana@akf.org", "password": "••••••••" }` sets the cookies and returns `200`:
 
 ```json
-{ "user": { "id": "u-77", "email": "rana@akf.org", "preferredLanguage": "en",
+{ "user": { "id": "u-77", "email": "rana@akf.org", "displayName": "Rana Saleh", "preferredLanguage": "en",
     "roles": ["legal_committee"] },
   "supplier": null,
   "serverTime": "2026-11-23T09:00:00Z" }
@@ -371,7 +373,7 @@ MA1 and MA2 return `200`:
   "estimatedBalance": { "amount": "125000.00", "currency": "USD" },
   "translations": [{ "language": "en", "title": "School maintenance", "description": "…" }],
   "deadlines": null, "documents": [], "cancellationReason": null,
-  "allowedActions": ["edit"] }
+  "allowedActions": ["edit", "delete"] }
 ```
 
 - Never included: scoring settings, committees, ranking, award details, bids.
@@ -379,6 +381,8 @@ MA1 and MA2 return `200`:
 - After the officer accepts the tender, editing returns `409 TENDER_STATUS_CHANGED`.
 
 ### Tender Management
+
+Q6 and M12 require the current revision and return `204 No Content`. They check visibility, then status, then revision. A missing tender, another employee's tender, or an admin-only account accessing a tender outside draft or accepted status returns `404`. A changed status or revision returns `409 TENDER_STATUS_CHANGED` or `409 VERSION_CONFLICT`. Deletion removes the tender's preparation data, files, and committee assignments, and records a `tender.deleted` audit event. Admins can list and open draft and accepted tenders in Tender Management to delete them. Other management actions remain restricted to procurement officers.
 
 **Supplier form editor (M10/M11).** GET returns `revision`, `allowedActions` and the three `parts`. Each part has its `partType`, read-only standard `fields` and `documents` as in B1, and an ordered `customFields` array. Only an accepted tender allows saving. Management responses contain definitions only.
 
@@ -413,7 +417,7 @@ Raising committees and nominating members don't change it.
   "documents": [{ "id": "d-7", "kind": "terms_of_reference", "name": "ToR.pdf", "language": "ar",
     "translations": [{ "id": "d-8", "name": "ToR (en).pdf", "language": "en" }] }],
   "copiedFromTenderId": null, "copiedIntoTenderId": null, "cancellationReason": null,
-  "allowedActions": ["edit", "upload_terms_of_reference", "publish", "raise_committee"] }
+  "allowedActions": ["edit", "upload_terms_of_reference", "publish", "raise_committee", "delete"] }
 ```
 
 `POST /manage/tenders/t-1001/accept`:

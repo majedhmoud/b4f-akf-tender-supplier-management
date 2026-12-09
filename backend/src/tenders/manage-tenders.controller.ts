@@ -21,6 +21,7 @@ import {
   ApiConsumes,
   ApiCookieAuth,
   ApiCreatedResponse,
+  ApiNoContentResponse,
   ApiOkResponse,
   ApiQuery,
   ApiTags,
@@ -51,6 +52,7 @@ import {
   UploadedDocumentResult,
 } from './dto/managed-tender.dto.js';
 import { ManagedTendersService } from './managed-tenders.service.js';
+import { TenderDeletionService } from './tender-deletion.service.js';
 import { TenderDocumentsService } from './tender-documents.service.js';
 
 // M1–M11 in API_CONTRACT.md §2, "Tender Management": the procurement officer
@@ -64,22 +66,29 @@ export class ManageTendersController {
   constructor(
     private readonly tenders: ManagedTendersService,
     private readonly documents: TenderDocumentsService,
+    private readonly deletion: TenderDeletionService,
     private readonly bidForm: BidFormService,
   ) {}
 
   @Get()
+  @RequireRole('procurement_officer', 'admin')
   @ApiOkResponse({ type: ManagedTenderPage })
   list(
+    @CurrentUser() user: AuthenticatedUser,
     @Query() query: ManagedTenderQueryDto,
     @RequestedLanguage() language: Language,
   ): Promise<ManagedTenderPage> {
-    return this.tenders.list(query, language);
+    return this.tenders.list(query, language, user.roles.includes('procurement_officer'));
   }
 
   @Get(':tenderId')
+  @RequireRole('procurement_officer', 'admin')
   @ApiOkResponse({ type: ManagedTender })
-  findOne(@Param('tenderId', ParseUUIDPipe) tenderId: string): Promise<ManagedTender> {
-    return this.tenders.findOne(tenderId);
+  findOne(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('tenderId', ParseUUIDPipe) tenderId: string,
+  ): Promise<ManagedTender> {
+    return this.tenders.findOne(tenderId, user.roles.includes('procurement_officer'));
   }
 
   @Post(':tenderId/accept')
@@ -141,6 +150,22 @@ export class ManageTendersController {
     @Query() query: unknown,
   ): Promise<TenderRevision> {
     return this.documents.remove(tenderId, docId, query);
+  }
+
+  @Delete(':tenderId')
+  @RequireRole('procurement_officer', 'admin')
+  @HttpCode(204)
+  @ApiQuery({ name: 'revision', type: Number })
+  @ApiNoContentResponse()
+  @ApiConflictResponse({ description: 'TENDER_STATUS_CHANGED or VERSION_CONFLICT' })
+  removeTender(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('tenderId', ParseUUIDPipe) tenderId: string,
+    @Query() query: unknown,
+    @Req() req: Request,
+  ): Promise<void> {
+    const audience = user.roles.includes('procurement_officer') ? 'officer' : 'admin';
+    return this.deletion.remove(user.id, tenderId, query, req.requestId, audience);
   }
 
   @Get(':tenderId/documents/:docId/download')

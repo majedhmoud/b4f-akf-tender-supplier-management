@@ -7,7 +7,7 @@ import { FileStorage } from '../storage/file-storage.js';
 import { SignedUrlService, type SignedDownload } from '../storage/signed-url.service.js';
 import { checkUpload, safeFileName, type UploadedFileInput } from '../storage/upload-rules.js';
 import type { TenderRevision } from './dto/employee-tender.dto.js';
-import { RemoveDocumentQueryDto, UploadTenderDocumentDto } from './dto/manage-input.dto.js';
+import { TenderRevisionQueryDto, UploadTenderDocumentDto } from './dto/manage-input.dto.js';
 import type { UploadedDocumentResult } from './dto/managed-tender.dto.js';
 import { assertEditable, bumpRevision, fieldErrors, invalidField } from './tender-rules.js';
 
@@ -106,7 +106,7 @@ export class TenderDocumentsService {
     });
     if (!link) throw notFound();
     assertEditable(tender, 'accepted', (query as { revision?: unknown } | null)?.revision);
-    const dto = await validateBody(RemoveDocumentQueryDto, query);
+    const dto = await validateBody(TenderRevisionQueryDto, query);
 
     const revision = await this.prisma.$transaction(async (tx) => {
       const next = await bumpRevision(tx, tenderId, {
