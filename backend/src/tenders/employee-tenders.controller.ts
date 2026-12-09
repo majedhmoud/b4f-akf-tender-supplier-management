@@ -1,7 +1,9 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -14,7 +16,9 @@ import {
   ApiConflictResponse,
   ApiCookieAuth,
   ApiCreatedResponse,
+  ApiNoContentResponse,
   ApiOkResponse,
+  ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
 import type { Request } from 'express';
@@ -33,6 +37,7 @@ import {
 import { CreateDraftTenderDto, UpdateDraftTenderDto } from './dto/tender-input.dto.js';
 import { DownloadLink } from './dto/managed-tender.dto.js';
 import { EmployeeTendersService } from './employee-tenders.service.js';
+import { TenderDeletionService } from './tender-deletion.service.js';
 import { TenderDocumentsService } from './tender-documents.service.js';
 
 // Q1–Q5 in API_CONTRACT.md §2, "Employee Tenders". Only an `employee`, and
@@ -45,6 +50,7 @@ export class EmployeeTendersController {
   constructor(
     private readonly tendersService: EmployeeTendersService,
     private readonly documents: TenderDocumentsService,
+    private readonly deletion: TenderDeletionService,
   ) {}
 
   @Post()
@@ -88,6 +94,20 @@ export class EmployeeTendersController {
     @Body() body: unknown,
   ): Promise<TenderRevision> {
     return this.tendersService.update(user.id, tenderId, body);
+  }
+
+  @Delete(':tenderId')
+  @HttpCode(204)
+  @ApiQuery({ name: 'revision', type: Number })
+  @ApiNoContentResponse()
+  @ApiConflictResponse({ description: 'TENDER_STATUS_CHANGED or VERSION_CONFLICT' })
+  removeTender(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('tenderId', ParseUUIDPipe) tenderId: string,
+    @Query() query: unknown,
+    @Req() req: Request,
+  ): Promise<void> {
+    return this.deletion.remove(user.id, tenderId, query, req.requestId, 'employee');
   }
 
   // Q5: files of the employee's own tender, through a short-lived signed URL.

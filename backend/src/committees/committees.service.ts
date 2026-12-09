@@ -148,10 +148,11 @@ export class CommitteesService {
   // staffing change never interleave.
   private async lockStaffable(tx: Prisma.TransactionClient, tenderId: string) {
     await tx.$queryRaw`SELECT id FROM tenders WHERE id = ${tenderId}::uuid FOR SHARE`;
-    const tender = await tx.tender.findUniqueOrThrow({
+    const tender = await tx.tender.findUnique({
       where: { id: tenderId },
       select: { status: true },
     });
+    if (!tender) throw notFound();
     if (!STAFFING.includes(tender.status)) throw statusChanged(tender.status);
   }
 

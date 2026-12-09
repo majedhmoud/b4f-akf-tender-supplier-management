@@ -11,7 +11,7 @@ import { PrismaService } from '../src/prisma/prisma.service.js';
 import { TestClient } from './support/test-client.js';
 import { uniqueRunId } from './support/run-id.js';
 
-// Pins M1–M11 and Q5 (API_CONTRACT.md, Tender Management) and the S1 test
+// Pins M1–M12 and Q5–Q6 (API_CONTRACT.md, Tender Management) and the S1 test
 // list: accept with scoring, edits while accepted, Terms of Reference files
 // with signed downloads, the bid form editor, publishing and its lock, and
 // copying a cancelled tender once.
@@ -33,6 +33,7 @@ describe('Tender management (e2e)', () => {
   let employee: TestClient;
   let otherEmployee: TestClient;
   let officer: TestClient;
+  let admin: TestClient;
 
   const future = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
   const deadlines = { application: future(10), technical: future(17), financial: future(24) };
@@ -92,6 +93,7 @@ describe('Tender management (e2e)', () => {
     employee = await signedIn('employee', 'employee');
     otherEmployee = await signedIn('other', 'employee');
     officer = await signedIn('officer', 'procurement_officer');
+    admin = await signedIn('admin', 'admin');
   });
 
   afterAll(async () => {
@@ -104,6 +106,52 @@ describe('Tender management (e2e)', () => {
     await prisma.tenderCategory.deleteMany({ where: { code: category } });
     await app.close();
     await rm(process.env.FILE_STORAGE_DIR ?? '', { recursive: true, force: true });
+  });
+
+  it('allows only the requesting employee to delete their draft', async () => {
+    const id = await createDraft();
+    const path = `/api/v1/employee/tenders/${id}`;
+    expect((await employee.get(path)).body.allowedActions).toContain('delete');
+    expect((await otherEmployee.delete(`${path}?revision=1`)).status).toBe(404);
+    const stale = await employee.delete(`${path}?revision=2`);
+    expect(stale.status).toBe(409);
+    expect(stale.body.error.code).toBe('VERSION_CONFLICT');
+    expect((await employee.delete(`${path}?revision=1`)).status).toBe(204);
+    expect((await employee.get(path)).status).toBe(404);
+  });
+
+  it('lets procurement delete drafts and admins delete accepted tenders with preparation data', async () => {
+    const draft = await createDraft();
+    expect((await officer.delete(`${MANAGE}/${draft}?revision=1`)).status).toBe(204);
+
+    const accepted = await acceptedTender();
+    const employeeDelete = await employee.delete(`/api/v1/employee/tenders/${accepted}?revision=2`);
+    expect(employeeDelete.status).toBe(409);
+    expect(employeeDelete.body.error.code).toBe('TENDER_STATUS_CHANGED');
+    const upload = await uploadToR(accepted, 2);
+    expect(upload.status).toBe(201);
+    const committee = await prisma.tenderCommittee.create({
+      data: { tenderId: accepted, type: 'legal_committee' },
+    });
+    await prisma.committeeAssignment.create({
+      data: {
+        committeeId: committee.id,
+        tenderId: accepted,
+        nomineeName: 'Test nominee',
+        nomineeEmail: email('nominee'),
+      },
+    });
+    const detail = await admin.get(`${MANAGE}/${accepted}`);
+    expect(detail.status).toBe(200);
+    expect(detail.body.allowedActions).toEqual(['delete']);
+    expect((await admin.send('patch', `${MANAGE}/${accepted}`, {})).status).toBe(404);
+    expect((await admin.delete(`${MANAGE}/${accepted}?revision=3`)).status).toBe(204);
+    expect((await officer.get(`${MANAGE}/${accepted}`)).status).toBe(404);
+    expect(await prisma.document.findUnique({ where: { id: upload.body.document.id } })).toBeNull();
+    expect(await prisma.committeeAssignment.count({ where: { tenderId: accepted } })).toBe(0);
+    expect(
+      await prisma.auditEvent.count({ where: { resourceId: accepted, action: 'tender.deleted' } }),
+    ).toBe(1);
   });
 
   it('answers 404 to an employee calling a management endpoint', async () => {
@@ -128,7 +176,7 @@ describe('Tender management (e2e)', () => {
       status: 'accepted',
       scoring: { technicalWeight: 70, financialWeight: 30, minimumTechnicalScore: 60 },
       requestedBy: { name: 'Test employee' },
-      allowedActions: ['edit', 'upload_terms_of_reference', 'publish', 'raise_committee'],
+      allowedActions: ['edit', 'upload_terms_of_reference', 'publish', 'raise_committee', 'delete'],
     });
     expect(
       await prisma.auditEvent.count({ where: { action: 'draft_tender.accepted', resourceId: id } }),
@@ -363,6 +411,12 @@ describe('Tender management (e2e)', () => {
     ).toBe(1);
 
     // Everything is read-only from here on.
+    expect((await admin.get(`${MANAGE}/${id}`)).status).toBe(404);
+    expect((await admin.delete(`${MANAGE}/${id}?revision=3`)).status).toBe(404);
+    const forbidden = await officer.delete(`${MANAGE}/${id}?revision=3`);
+    expect(forbidden.status).toBe(409);
+    expect(forbidden.body.error.code).toBe('TENDER_STATUS_CHANGED');
+
     const edit = await officer.send('patch', `${MANAGE}/${id}`, {
       revision: 3,
       categoryCode: category,

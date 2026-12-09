@@ -7,7 +7,7 @@ import { ErrorState } from '@/components/layout/States';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { usePathname, useRouter } from '@/i18n/navigation';
-import { staffRoleForPath } from '@/lib/authNavigation';
+import { canAccessStaffPath } from '@/lib/authNavigation';
 import { useSession } from '@/lib/useSession';
 
 // Redirects are usability guards. The API owns all authorization (§12).
@@ -18,8 +18,7 @@ export function StaffGuard({ children }: { children: React.ReactNode }) {
   const locale = useLocale();
   const router = useRouter();
   const t = useTranslations();
-  const role = staffRoleForPath(pathname);
-  const allowed = !!role && (session?.user.roles.includes(role) ?? false);
+  const allowed = canAccessStaffPath(pathname, session?.user.roles ?? []);
 
   useEffect(() => {
     if (!isLoading && !error && !allowed) {

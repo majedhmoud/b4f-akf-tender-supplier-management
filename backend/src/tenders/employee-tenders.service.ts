@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { AccessService } from '../auth/access.service.js';
+import { AccessService, notFound } from '../auth/access.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { validateBody } from '../common/errors/validate-body.js';
 import { pickTranslation } from '../common/language/language.js';
@@ -104,9 +104,8 @@ export class EmployeeTendersService {
   }
 
   async findOne(userId: string, tenderId: string): Promise<EmployeeTender> {
-    await this.access.employeeTender(userId, tenderId);
-    const tender = await this.prisma.tender.findUniqueOrThrow({
-      where: { id: tenderId },
+    const tender = await this.prisma.tender.findFirst({
+      where: { id: tenderId, requestedByUserId: userId },
       select: {
         id: true,
         status: true,
@@ -123,6 +122,8 @@ export class EmployeeTendersService {
       },
     });
 
+    if (!tender) throw notFound();
+
     return {
       id: tender.id,
       status: tender.status,
@@ -136,7 +137,7 @@ export class EmployeeTendersService {
       deadlines: toDeadlines(tender),
       documents: toDocumentViews(tender.documents),
       cancellationReason: tender.cancellationReason,
-      allowedActions: tender.status === 'draft' ? ['edit'] : [],
+      allowedActions: tender.status === 'draft' ? ['edit', 'delete'] : [],
     };
   }
 

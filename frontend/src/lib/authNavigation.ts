@@ -10,6 +10,14 @@ export function staffRoleForPath(path: string): Role | null {
   return null;
 }
 
+export function canAccessStaffPath(path: string, roles: Role[]): boolean {
+  const role = staffRoleForPath(path);
+  return (
+    (role !== null && roles.includes(role)) ||
+    (roles.includes('admin') && /^\/manage\/tenders(?:\/[^/]+)?\/?$/.test(path))
+  );
+}
+
 export function isPrivatePath(path: string): boolean {
   return !!staffRoleForPath(path) || /^\/(profile|my-assignments|evaluations)(\/|$)/.test(path);
 }
@@ -40,7 +48,7 @@ export function signInDestination(returnTo: string | null, roles: Role[]): strin
     if (/[\\\u0000-\u001f]/.test(decoded) || decoded.startsWith('//')) return fallback;
     if (/^\/(sign-in|account-setup)(\/|$)/.test(decoded)) return fallback;
     const requiredRole = staffRoleForPath(decoded);
-    if (requiredRole && !roles.includes(requiredRole)) return fallback;
+    if (requiredRole && !canAccessStaffPath(decoded, roles)) return fallback;
     return pathname + target.search + target.hash;
   } catch {
     return fallback;

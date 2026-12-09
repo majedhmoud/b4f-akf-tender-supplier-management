@@ -163,7 +163,7 @@ describe('Employee tenders (e2e)', () => {
       estimatedBalance: { amount: '125000.00', currency: 'USD' },
       deadlines: null,
       documents: [],
-      allowedActions: ['edit'],
+      allowedActions: ['edit', 'delete'],
     });
     expect(own.body).not.toHaveProperty('scoring');
 

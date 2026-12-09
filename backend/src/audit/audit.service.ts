@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 export type AuditAction =
   | 'draft_tender.created'
   | 'draft_tender.accepted'
+  | 'tender.deleted'
   | 'tender.published'
   | 'tender.closed'
   | 'tender.under_evaluation'
@@ -18,6 +19,7 @@ export type AuditAction =
   | 'signup_review.decided'
   | 'signup_request.accepted'
   | 'supplier_account.created'
+  | 'employee_account.created'
   | 'account_setup_link.sent'
   | 'account.password_set'
   | 'supplier.legal_information_changed'

@@ -1,6 +1,6 @@
 import { HttpStatus } from '@nestjs/common';
 import { ApiException, type FieldError } from '../common/errors/api-exception.js';
-import type { TenderRef } from '../auth/access.service.js';
+import { notFound, type TenderRef } from '../auth/access.service.js';
 import type { Prisma, TenderStatus } from '../generated/prisma/client.js';
 
 // Shared rules for every change to a tender, from any audience.
@@ -61,10 +61,11 @@ export async function bumpRevision(
     data: { ...data, revision: { increment: 1 } },
   });
   if (saved.count !== 1) {
-    const current = await tx.tender.findUniqueOrThrow({
+    const current = await tx.tender.findUnique({
       where: { id: tenderId },
       select: { status: true, revision: true },
     });
+    if (!current) throw notFound();
     throw current.status !== expected.status
       ? statusChanged(current.status)
       : versionConflict(current.revision);
